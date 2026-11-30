@@ -30,3 +30,9 @@ results/raw/
 # conflicts from private repositories: never versioned
 results/*private*
 results/**/*private*
+
+# Reproduction data and run folders (reproduce.sh, Docker)
+work/
+
+# per-conflict CSVs of compare.py and demo.py: they hold the code of each conflict
+results/compare-*.csv

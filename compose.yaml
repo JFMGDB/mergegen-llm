@@ -1,0 +1,12 @@
+# docker compose run --rm repro <command>   (commands: ./reproduce.sh help; guide: REPRODUCING.md)
+services:
+  repro:
+    build: .
+    image: mergegen-llm
+    # files written to ./work belong to this user (set UID and GID to your own if they are not 1000)
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./work:/work
+    env_file:
+      - path: .env       # ANTHROPIC_API_KEY, only for the `claude` command
+        required: false

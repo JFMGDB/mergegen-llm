@@ -34,18 +34,25 @@ Exact match after collapsing whitespace, the metric of the MergeGen paper. It pe
 Details:
 
 - [`results/summary.md`](results/summary.md): accuracy over the runs, consistency, paired comparison, cost and time.
+- [`results/report.md`](results/report.md): token-level analysis: kind of each developer resolution, new code, and the probable cause of each wrong answer, per dataset and for the three together.
 - [`results/analysis.md`](results/analysis.md): manual reading of the cases where Claude and MergeGen disagree.
 - [`results/answers/`](results/answers/): every answer of every tool on the public datasets, with their provenance.
 
 ## Reproducing the results
 
-The tables can be checked without calling the API or running MergeGen: `reproduce.sh` rebuilds the run folders of the two public datasets from their sources, puts the versioned answers in them, regenerates the tables and compares them with `results/summary.md`.
+Everything runs in Docker; **[`REPRODUCING.md`](REPRODUCING.md) is the step-by-step guide** (prerequisites, time, disk space and the expected output of each step). In short:
 
 ```bash
-./reproduce.sh --mergebert ../fse2022 --java-clones ../repos
+git clone https://github.com/JFMGDB/mergegen-llm && cd mergegen-llm
+mkdir work && docker compose build
+docker compose run --rm repro fetch      # MergeBERT dataset (Zenodo) and the Java repositories
+docker compose run --rm repro tables     # rebuild both public samples, regenerate and check the tables
+docker compose run --rm repro demo       # MergeGen x Opus x Sonnet on the recent Java merges
+docker compose run --rm repro mergegen   # run MergeGen again (course model in work/mergegen)
+docker compose run --rm repro claude --limit 20   # new Claude runs (needs an API key; costs money)
 ```
 
-`--mergebert` is the extracted Zenodo dataset; `--java-clones` holds full clones of the repositories listed in [`data/samples/java-2m.json`](data/samples/java-2m.json). The conflicts of each sample are listed in [`data/samples/`](data/samples/), so the same sample is rebuilt even after the repositories get new merges. The private dataset cannot be reproduced.
+`tables` needs no API key and no model: it rebuilds the conflicts of both public samples from their sources, puts in them the versioned answers of [`results/answers/`](results/answers/) and checks that the regenerated tables equal [`results/summary.md`](results/summary.md) and [`results/report.md`](results/report.md). The private dataset cannot be reproduced (its code is never published); only its aggregate numbers are in `results/`.
 
 ## Datasets
 
@@ -60,7 +67,7 @@ See [`data/README.md`](data/README.md) for the folder layout and how each datase
 ```
 MergeBERT dataset -> prepare_mergebert.py -+
                                            +-> run folder -> run_claude.py   (Claude, 3 runs per model) -+
-git repositories  -> mine_conflicts.py    -+                -> run_mergegen.py (MergeGen, course model)   +-> compare.py / summary.py / demo.py
+git repositories  -> mine_conflicts.py    -+                -> run_mergegen.py (MergeGen, course model)   +-> summary.py / report.py / compare.py / demo.py
                      sample_conflicts.py                     -> mergegen_limits.py                         -+
 ```
 
@@ -83,19 +90,27 @@ Every step reads and writes a **run folder**: `RAW_DATA/raw_data` (base, A, B an
 │   ├── conflict_context.py    # context lines around a conflict (shared helper)
 │   ├── compare.py             # one Claude run x MergeGen x developer, per conflict (CSV)
 │   ├── summary.py             # every dataset and run: accuracy, consistency, cost (Markdown)
-│   └── demo.py                # one-command demo for one dataset, with disagreement examples
+│   ├── report.py              # kind of resolution and probable cause of each wrong answer (Markdown)
+│   ├── demo.py                # one-command demo for one dataset, with disagreement examples
+│   └── reproduce_check.py     # checks of reproduce.sh against the published results
 ├── tests/
 ├── data/
 │   └── samples/   # the conflicts of each public sample (the conflict code itself is not versioned)
 ├── results/       # aggregate results and answers/ (every answer on the public datasets)
-├── reproduce.sh   # regenerate and check the public tables from results/answers/
+├── reproduce.sh   # reproduction commands (fetch, tables, demo, mergegen, claude, test)
+├── REPRODUCING.md # step-by-step reproduction guide
+├── Dockerfile, compose.yaml    # reproduction image with both environments
+├── docker/        # exact package versions of both environments (lock files)
+├── .github/       # CI: unit tests and Docker build
 ├── requirements.txt            # Claude, mining and analysis (pinned versions)
 ├── requirements-mergegen.txt   # MergeGen (Python 3.10, pinned versions)
 ├── CITATION.cff
 └── LICENSE        # MIT
 ```
 
-## Setup
+## Running the pipeline on new data
+
+The commands below run each step by hand, for instance on other repositories. They also work inside the image (`docker compose run --rm --entrypoint bash repro`, with the data in `/work`, the only writable folder). Without Docker (`docker/*.lock` has the exact version of every package):
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -103,8 +118,6 @@ cp .env.example .env    # then set ANTHROPIC_API_KEY; never commit .env
 ```
 
 MergeGen needs a separate Python 3.10 environment (see `requirements-mergegen.txt`) and the course MergeGen folder (`mergegen_inference.py`, `codet5-small-local/`, `best_model.pt`), here in `../mergegen`. The model weights are not versioned.
-
-## Running
 
 The examples keep the data next to the repository, in `../datasets/<name>`.
 
@@ -128,13 +141,16 @@ python3 src/mergegen_limits.py --run ../datasets/java-2m --mergegen-dir ../merge
 # 4. Results
 python3 src/summary.py --models claude-opus-5-5 claude-sonnet-5-5 --out results/summary.md \
     --dataset "Java, last 2 months" ../datasets/java-2m \
-        ../datasets/java-2m/OUTPUT/mergegen/results.jsonl ../datasets/java-2m/OUTPUT/mergegen_course/limits.jsonl
+        ../datasets/java-2m/OUTPUT/mergegen/results.jsonl ../datasets/java-2m/OUTPUT/mergegen/limits.jsonl
+python3 src/report.py --out results/report.md \
+    --dataset "Java, last 2 months" ../datasets/java-2m \
+        ../datasets/java-2m/OUTPUT/mergegen/results.jsonl ../datasets/java-2m/OUTPUT/mergegen/limits.jsonl
 python3 src/demo.py --run ../datasets/java-2m --name java-2m --models claude-opus-5-5-r1 claude-sonnet-5-5-r1 \
     --mergegen-jsonl ../datasets/java-2m/OUTPUT/mergegen/results.jsonl \
-    --mergegen-limits ../datasets/java-2m/OUTPUT/mergegen_course/limits.jsonl
+    --mergegen-limits ../datasets/java-2m/OUTPUT/mergegen/limits.jsonl
 ```
 
-`summary.py` takes `--dataset` once per dataset. `compare.py` and `demo.py` write CSVs with the code of each conflict: use them only for public datasets, or keep their CSVs out of the repository.
+`summary.py` and `report.py` take `--dataset` once per dataset. `compare.py` and `demo.py` write CSVs with the code of each conflict: use them only for public datasets, or keep their CSVs out of the repository.
 
 ## How answers are compared
 
@@ -155,11 +171,13 @@ python3 src/demo.py --run ../datasets/java-2m --name java-2m --models claude-opu
 - **Private dataset:** JavaScript/TypeScript; the MergeGen paper trains and evaluates per language, so the drop there mixes language and project effects.
 - **Sample size:** 400, 509 and 337 conflicts, from a few projects; 95% confidence intervals are in `results/summary.md`.
 - **LLM variability:** 3 runs per model; the runs differed by 1.3 points on average and at most 2.1 points.
+- **Precision not measured:** the MergeGen paper also reports precision (accuracy among answers with valid syntax); only accuracy is measured here.
 
 ## Next steps
 
-- Structural (AST) comparison and build/test checks, as in the course tooling.
-- Run the same pipeline, packaged in Docker, on the private Java dataset of the course group.
+- Build the merged code and run the project tests instead of exact match, or compare syntax trees (AST).
+- Measure precision, as in the MergeGen paper.
+- More projects and languages.
 - Evaluate the MergeGen structured representation in the prompt (RQ2).
 
 ## Reference
