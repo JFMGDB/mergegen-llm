@@ -37,6 +37,7 @@ Details:
 - [`results/report.md`](results/report.md): token-level analysis: kind of each developer resolution, new code, and the probable cause of each wrong answer, per dataset and for the three together.
 - [`results/analysis.md`](results/analysis.md): manual reading of the cases where Claude and MergeGen disagree.
 - [`results/answers/`](results/answers/): every answer of every tool on the public datasets, with their provenance.
+- [`slides/mergegen-x-anthropic.pdf`](slides/mergegen-x-anthropic.pdf): slides of the final presentation (2026-11-24).
 
 ## Reproducing the results
 
@@ -97,6 +98,7 @@ Every step reads and writes a **run folder**: `RAW_DATA/raw_data` (base, A, B an
 ├── data/
 │   └── samples/   # the conflicts of each public sample (the conflict code itself is not versioned)
 ├── results/       # aggregate results and answers/ (every answer on the public datasets)
+├── slides/        # slides of the final presentation (PDF)
 ├── reproduce.sh   # reproduction commands (fetch, tables, demo, mergegen, claude, test)
 ├── REPRODUCING.md # step-by-step reproduction guide
 ├── Dockerfile, compose.yaml    # reproduction image with both environments
