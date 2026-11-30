@@ -12,7 +12,7 @@ Reads a run folder written by prepare_mergebert.py or mine_conflicts.py:
 Example:
     python3 src/compare.py --run ../datasets/java-2m --model claude-opus-5-5-r1 \
         --mergegen-jsonl ../datasets/java-2m/OUTPUT/mergegen/results.jsonl \
-        --mergegen-limits ../datasets/java-2m/OUTPUT/mergegen_course/limits.jsonl
+        --mergegen-limits ../datasets/java-2m/OUTPUT/mergegen/limits.jsonl
 Writes results/compare-<run>-<model>.csv and prints the summary.
 
 "Equal" = same text after collapsing whitespace (' '.join(s.split())), as in MergeGen.
@@ -224,7 +224,7 @@ def build_rows(run: Path, model: str, split: str = "test", mergegen_jsonl=None,
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--run", required=True, help="run folder, e.g. runs/toy400-java")
+    p.add_argument("--run", required=True, help="run folder, e.g. ../datasets/java-2m")
     p.add_argument("--model", default="claude-opus-5-5")
     p.add_argument("--split", default="test")
     p.add_argument("--mergegen-jsonl", help="MergeGen outputs from run_mergegen.py "

@@ -1,0 +1,13 @@
+.git
+.env
+*.key
+**/__pycache__
+.pytest_cache
+.venv*
+venv
+work
+results/raw
+*.pt
+*.pth
+*.bin
+*.zip

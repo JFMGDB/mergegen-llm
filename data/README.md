@@ -14,7 +14,7 @@ outside the repository (the examples use `../datasets/<name>`).
   all_index                     {"train": [], "valid": [], "test": [every conflict]}
   OUTPUT/claude/<model>-r<k>/test/results.jsonl   one Claude run (run_claude.py)
   OUTPUT/mergegen/results.jsonl                   MergeGen answers (run_mergegen.py)
-  OUTPUT/mergegen_course/limits.jsonl             MergeGen length limits (mergegen_limits.py)
+  OUTPUT/mergegen/limits.jsonl             MergeGen length limits (mergegen_limits.py)
 ```
 
 Base, A and B carry the conflict region of each version with up to 2 context lines on each side;
