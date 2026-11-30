@@ -1,6 +1,6 @@
 """One-command demo: Claude models x course MergeGen x dataset on the same conflicts.
 
-Runs compare.py once per Claude model (CSV per model in results/), then prints one summary
+Runs compare.py once per Claude model (CSV per model in --csv-dir, default results/), then prints one summary
 table (all conflicts and only those within the MergeGen length limits), the pairwise
 agreement, time, tokens and cost, and a few conflicts where the tools disagree.
 
@@ -8,7 +8,7 @@ Example (from the mergegen-llm folder):
     python3 src/demo.py --run ../datasets/java-2m --name java-2m \
         --models claude-opus-5-5-r1 claude-sonnet-5-5-r1 \
         --mergegen-jsonl ../datasets/java-2m/OUTPUT/mergegen/results.jsonl \
-        --mergegen-limits ../datasets/java-2m/OUTPUT/mergegen_course/limits.jsonl
+        --mergegen-limits ../datasets/java-2m/OUTPUT/mergegen/limits.jsonl
 """
 import argparse
 import csv
@@ -57,6 +57,7 @@ def main():
     p.add_argument("--mergegen-label", default="MergeGen (course)", help="name of the MergeGen model in the tables")
     p.add_argument("--mergegen-setup", default="course model best_model.pt (CodeT5-small)",
                    help="description of the MergeGen model in the setup note")
+    p.add_argument("--csv-dir", default="results", help="where the CSV of each model is written")
     p.add_argument("--examples", type=int, default=3, help="disagreement examples to show (one per pattern)")
     p.add_argument("--project", type=int, nargs="*", default=[400, 63199],
                    help="conflict counts to project the cost to (default: 400 and all 63,199 valid Java conflicts)")
@@ -65,7 +66,8 @@ def main():
     w = max(18, *(len(m) + 2 for m in args.models), len(args.mergegen_label) + 1)  # name column width
     data = {}
     for m in args.models:
-        out = Path("results") / f"compare-{args.name}-{m}.csv"
+        out = Path(args.csv_dir) / f"compare-{args.name}-{m}.csv"
+        out.parent.mkdir(parents=True, exist_ok=True)
         cmd = [sys.executable, str(HERE / "compare.py"), "--run", args.run, "--model", m,
                "--mergegen-jsonl", args.mergegen_jsonl, "--out", str(out)]
         if args.mergegen_limits:

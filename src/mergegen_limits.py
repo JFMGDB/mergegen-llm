@@ -7,7 +7,7 @@ says the parts above the limit are discarded and that the limit covers 95% of it
 Run it with the MergeGen environment (it needs the CodeT5 tokenizer, not the model weights):
     python3 src/mergegen_limits.py --run ../datasets/java-2m --mergegen-dir ../mergegen
 
-Output: <run>/OUTPUT/mergegen_course/limits.jsonl, one line per conflict
+Output: <run>/OUTPUT/mergegen/limits.jsonl, one line per conflict
 ({index, conflict_tokens, reference_tokens, within_limits}); compare.py reads it with
 --mergegen-limits.
 """
@@ -31,7 +31,7 @@ def main():
     run = Path(args.run).resolve()
     bases, a_s, b_s, refs = json.loads((run / "RAW_DATA/raw_data").read_text(encoding="utf-8"))
     indexes = list(range(len(bases)))[: args.limit]
-    out = Path(args.out).resolve() if args.out else run / "OUTPUT/mergegen_course/limits.jsonl"
+    out = Path(args.out).resolve() if args.out else run / "OUTPUT/mergegen/limits.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
 
     os.chdir(Path(args.mergegen_dir).resolve())  # the course code uses relative paths

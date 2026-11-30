@@ -10,11 +10,11 @@ Example (from the repository root, with the course folder in ../mergegen):
     python3 src/run_mergegen.py --run ../datasets/java-2m --mergegen-dir ../mergegen \
         --out ../datasets/java-2m/OUTPUT/mergegen/results.jsonl
 
-Output: <run>/OUTPUT/mergegen_course/results.jsonl, one line per conflict
+Output: <run>/OUTPUT/mergegen/results.jsonl, one line per conflict
 ({index, output, time_s, error}). It is resumable: indexes already solved are skipped,
 conflicts that failed are tried again.
 Then: python3 src/compare.py --run <run> --model <claude model> \
-        --mergegen-jsonl <run>/OUTPUT/mergegen_course/results.jsonl
+        --mergegen-jsonl <run>/OUTPUT/mergegen/results.jsonl
 """
 import argparse
 import json
@@ -58,7 +58,7 @@ def main():
     if args.limit:
         indexes = indexes[: args.limit]
 
-    out = Path(args.out).resolve() if args.out else run / "OUTPUT/mergegen_course/results.jsonl"
+    out = Path(args.out).resolve() if args.out else run / "OUTPUT/mergegen/results.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if out.exists():
